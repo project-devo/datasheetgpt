@@ -1,372 +1,352 @@
-"use client";
+import Link from "next/link";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteNav } from "@/components/site-nav";
+import { WakeServer } from "@/components/wake-server";
+import {
+  ArrowIcon,
+  BlocksIcon,
+  CalcIcon,
+  DocIcon,
+  ExternalIcon,
+  GitHubIcon,
+  QuoteIcon,
+  SearchIcon,
+} from "@/components/icons";
+import { EXAMPLES, GITHUB_URL, PARTS } from "@/lib/api";
 
-import { useEffect, useRef, useState } from "react";
-import { askStream, Citation, PARTS, StreamEvent, ToolRun, wakeServer } from "@/lib/api";
-
-const EXAMPLES = [
-  { part: "LM358", q: "What is the typical input offset voltage of the LM358 at 25 °C?" },
-  { part: "ESP32", q: "How much current does the ESP32 draw in deep-sleep mode?" },
-  { part: "ATmega328P", q: "How much internal SRAM does the ATmega328P have?" },
-  { part: "MCP3008", q: "How many single-ended inputs does the MCP3008 offer?" },
-  { part: "Calculator", q: "What output voltage does a 10k/4.7k divider give from the ESP32's 3.3 V?" },
-];
-
+// All numbers below come from results/runs.csv and the README (60 frozen questions, tag eval-v1).
 const STATS = [
-  { value: "8", label: "datasheets, 1,099 pages" },
-  { value: "82%", label: "recall@5 on 60 test questions" },
-  { value: "~1 s", label: "hybrid search" },
+  { value: "82%", label: "Recall@5, live hybrid search", note: "up from 71% vector-only" },
+  { value: "91%", label: "Recall@5 with a reranker", note: "best offline config" },
+  { value: "88%", label: "Answers judged correct", note: "best config; 80% live" },
+  { value: "5 / 5", label: "Unanswerable questions refused", note: "no made-up values" },
 ];
 
-// Matches labels the model writes, like [LM358 p.4]
-const LABEL_RE = /\[([A-Za-z0-9]+),?\s*p\.\s*(\d+)\]/g;
+const RECALL = [
+  { name: "256-token chunks", value: 69 },
+  { name: "512-token chunks (baseline)", value: 71 },
+  { name: "1024-token chunks", value: 74 },
+  { name: "Hybrid search", value: 82, tag: "live" },
+  { name: "Hybrid + MiniLM reranker", value: 82 },
+  { name: "Hybrid + bge reranker", value: 91, tag: "best" },
+];
 
-type Done = Extract<StreamEvent, { type: "done" }>;
+const STEPS = [
+  {
+    icon: DocIcon,
+    title: "Parse",
+    body: "PyMuPDF reads every page and pdfplumber turns 707 tables into Markdown with their captions. Repeated headers and footers are stripped.",
+  },
+  {
+    icon: BlocksIcon,
+    title: "Chunk",
+    body: "512-token chunks with overlap. Long tables are split between rows with the header repeated, so no value loses its column name.",
+  },
+  {
+    icon: SearchIcon,
+    title: "Hybrid search",
+    body: "Vector search and keyword search each pick 20 chunks, merged with reciprocal rank fusion. Exact part numbers stop getting blurred.",
+  },
+  {
+    icon: QuoteIcon,
+    title: "Answer and cite",
+    body: "The model answers only from the top 8 chunks, cites like [LM358 p.10], and says “Not found” when the datasheets don’t say.",
+  },
+];
 
-function partName(id: string) {
-  return PARTS.find((p) => p.id === id)?.name ?? id.toUpperCase();
-}
+const STACK = [
+  { group: "Frontend", items: ["Next.js 16 + React 19", "Tailwind CSS 4", "Streams tokens over SSE"], host: "Vercel" },
+  { group: "API", items: ["FastAPI, POST /ask/stream", "Answer cache in Postgres", "Retries while the host wakes"], host: "Render" },
+  { group: "Retrieval", items: ["Neon Postgres + pgvector (HNSW)", "Full-text search (GIN)", "bge-small embeddings on CPU"], host: "Neon" },
+  { group: "Models", items: ["Gemini Flash-Lite", "Groq gpt-oss-20b fallback", "Calculator tools via function calling"], host: "Free tiers" },
+];
 
-function formatTool(run: ToolRun) {
-  const args = Object.entries(run.args)
-    .map(([k, v]) => `${k}=${v}`)
-    .join(", ");
-  const out = run.result !== undefined ? Number(run.result.toPrecision(4)) : `error: ${run.error}`;
-  return { call: `${run.tool}(${args})`, out: String(out) };
-}
-
-function ArrowIcon() {
+/** A real answer from the app (LM358 example), shown as a static preview in the hero. */
+function SampleAnswer() {
   return (
-    <svg viewBox="0 0 20 20" fill="currentColor" className="size-4" aria-hidden>
-      <path d="M3 10a.75.75 0 0 1 .75-.75h10.64L10.2 5.29a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.2-3.96H3.75A.75.75 0 0 1 3 10Z" />
-    </svg>
-  );
-}
-
-function ExternalIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="currentColor" className="size-3 opacity-60" aria-hidden>
-      <path d="M6.22 8.72a.75.75 0 0 0 1.06 1.06l5.22-5.22v1.69a.75.75 0 0 0 1.5 0v-3.5a.75.75 0 0 0-.75-.75h-3.5a.75.75 0 0 0 0 1.5h1.69L6.22 8.72Z" />
-      <path d="M3.5 6.75c0-.69.56-1.25 1.25-1.25H7A.75.75 0 0 0 7 4H4.75A2.75 2.75 0 0 0 2 6.75v4.5A2.75 2.75 0 0 0 4.75 14h4.5A2.75 2.75 0 0 0 12 11.25V9a.75.75 0 0 0-1.5 0v2.25c0 .69-.56 1.25-1.25 1.25h-4.5c-.69 0-1.25-.56-1.25-1.25v-4.5Z" />
-    </svg>
-  );
-}
-
-/** Answer text with each [PART p.N] label shown as a small inline badge (a link once its PDF link is known). */
-function AnswerText({ text, citations, streaming }: { text: string; citations: Citation[]; streaming: boolean }) {
-  const out: React.ReactNode[] = [];
-  let last = 0;
-  for (const m of text.matchAll(LABEL_RE)) {
-    const at = m.index ?? 0;
-    out.push(text.slice(last, at));
-    const cite = citations.find((c) => c.part === m[1].toLowerCase() && c.page === Number(m[2]));
-    const badge = "mx-0.5 rounded-md px-1.5 py-0.5 font-mono text-[0.78em] whitespace-nowrap";
-    out.push(
-      cite?.url ? (
-        <a key={at} href={cite.url} target="_blank" rel="noreferrer"
-          className={`${badge} bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-100`}>
-          {partName(cite.part)} p.{cite.page}
-        </a>
-      ) : (
-        <span key={at} className={`${badge} bg-zinc-100 text-zinc-500`}>
-          {m[1]} p.{m[2]}
-        </span>
-      ),
-    );
-    last = at + m[0].length;
-  }
-  out.push(text.slice(last));
-  return <p className={`text-[17px] leading-8 text-zinc-800 whitespace-pre-wrap ${streaming ? "caret" : ""}`}>{out}</p>;
-}
-
-export default function Home() {
-  const [question, setQuestion] = useState("");
-  const [part, setPart] = useState("any");
-  const [asked, setAsked] = useState("");
-  const [answer, setAnswer] = useState("");
-  const [status, setStatus] = useState("");
-  const [tools, setTools] = useState<ToolRun[]>([]);
-  const [done, setDone] = useState<Done | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [waking, setWaking] = useState(false);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-  const [android, setAndroid] = useState(false);
-
-  useEffect(wakeServer, []);
-  // Chrome on Android opens PDFs at page 1 and ignores #page=N, so tell the reader which page to go to.
-  useEffect(() => setAndroid(/Android/i.test(navigator.userAgent)), []);
-
-  async function ask(q: string) {
-    q = q.trim();
-    if (q.length < 3 || loading) return;
-    setQuestion(q);
-    setAsked(q);
-    setAnswer("");
-    setStatus("Connecting");
-    setTools([]);
-    setDone(null);
-    setError("");
-    setLoading(true);
-    setWaking(false);
-    // On a phone: close the keyboard and jump to the top, where the answer appears.
-    inputRef.current?.blur();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-
-    // Free Render sleeps when idle; if nothing arrives in 3 s, say so.
-    let gotFirst = false;
-    const wakeTimer = setTimeout(() => !gotFirst && setWaking(true), 3000);
-
-    function onEvent(e: StreamEvent) {
-      if (!gotFirst) {
-        gotFirst = true;
-        setWaking(false);
-      }
-      if (e.type === "status") setStatus(e.text);
-      else if (e.type === "token") {
-        setStatus("");
-        setAnswer((a) => a + e.text);
-      } else if (e.type === "tool") setTools((t) => [...t, e]);
-      else if (e.type === "retry") {
-        setAnswer("");
-        setTools([]);
-      } else if (e.type === "error") setError(e.message);
-      else if (e.type === "done") {
-        setAnswer(e.answer);
-        setTools(e.tools ?? []);
-        setDone(e);
-      }
-    }
-
-    try {
-      await askStream(q, part === "any" ? null : part, onEvent);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-    } finally {
-      clearTimeout(wakeTimer);
-      setWaking(false);
-      setStatus("");
-      setLoading(false);
-    }
-  }
-
-  function reset() {
-    setAsked("");
-    setQuestion("");
-    setAnswer("");
-    setDone(null);
-    inputRef.current?.focus();
-  }
-
-  return (
-    <div className="relative min-h-screen overflow-hidden">
-      {/* Background: grid + soft colour glow at the top */}
-      <div className="grid-bg pointer-events-none absolute inset-x-0 top-0 h-[560px]" />
-      <div className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-gradient-to-r from-indigo-300/40 via-sky-200/40 to-violet-300/40 blur-3xl" />
-
-      <nav className="relative mx-auto flex max-w-5xl items-center justify-between px-5 py-5">
-        <button onClick={reset} className="flex items-center gap-2 font-semibold tracking-tight">
-          <span className="grid size-7 place-items-center rounded-lg bg-zinc-900 font-mono text-xs text-white">DS</span>
-          DatasheetGPT
-        </button>
-        <div className="flex items-center gap-5 text-sm text-zinc-500">
-          <a href="https://github.com/project-devo/datasheetgpt" target="_blank" rel="noreferrer" className="hover:text-zinc-900">
-            GitHub
-          </a>
+    <div className="relative">
+      <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-indigo-200/60 via-sky-100/50 to-violet-200/60 blur-2xl" />
+      <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[0_20px_60px_-15px_rgb(0,0,0,0.15)]">
+        <div className="flex items-center gap-1.5 border-b border-zinc-100 px-4 py-3">
+          <span className="size-2.5 rounded-full bg-zinc-200" />
+          <span className="size-2.5 rounded-full bg-zinc-200" />
+          <span className="size-2.5 rounded-full bg-zinc-200" />
+          <span className="ml-3 font-mono text-[11px] text-zinc-400">datasheetgpt.vercel.app/chat</span>
         </div>
-      </nav>
-
-      <main className="relative mx-auto flex max-w-3xl flex-col px-5 pb-16">
-        {!asked && (
-          <section className="pt-10 pb-8 text-center sm:pt-16">
-            <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white/70 px-3 py-1 text-xs text-zinc-600 shadow-sm backdrop-blur">
-              <span className="size-1.5 rounded-full bg-emerald-500" />
-              Every answer cites the datasheet page
-            </span>
-            <h1 className="mx-auto mt-6 max-w-2xl text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
-              Ask your datasheets.{" "}
-              <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-sky-500 bg-clip-text text-transparent">
-                Get the page.
-              </span>
-            </h1>
-            <p className="mx-auto mt-5 max-w-xl text-lg text-zinc-600 text-balance">
-              Specs from ESP32, STM32, ATmega328P, LM358 and more, answered from the manufacturer&apos;s PDF with a link
-              to the exact page.
-            </p>
-          </section>
-        )}
-
-        {/* Ask box */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            ask(question);
-          }}
-          className={`group rounded-2xl border border-zinc-200 bg-white/90 p-2 shadow-[0_8px_30px_rgb(0,0,0,0.06)] backdrop-blur transition focus-within:border-indigo-300 focus-within:ring-4 focus-within:ring-indigo-100 ${asked ? "mt-6" : ""}`}
-        >
-          <textarea
-            ref={inputRef}
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                ask(question);
-              }
-            }}
-            rows={2}
-            maxLength={500}
-            placeholder="Ask about a pin, a current, a voltage limit..."
-            className="block w-full resize-none bg-transparent px-3 pt-2 text-[16px] outline-none placeholder:text-zinc-400"
-          />
-          <div className="flex items-center justify-between gap-2 px-1 pt-1">
-            <select
-              value={part}
-              onChange={(e) => setPart(e.target.value)}
-              aria-label="Part"
-              className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-sm text-zinc-700 outline-none hover:bg-zinc-100"
-            >
-              <option value="any">All parts</option>
-              {PARTS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            <button
-              type="submit"
-              disabled={loading || question.trim().length < 3}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:bg-zinc-300"
-            >
-              {loading ? "Thinking" : "Ask"}
-              <ArrowIcon />
-            </button>
+        <div className="space-y-4 p-5">
+          <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-zinc-900 px-4 py-2.5 text-sm text-white">
+            What is the typical input offset voltage of the LM358 at 25 °C?
           </div>
-        </form>
+          <div className="flex flex-wrap gap-1.5 font-mono text-[11px] text-zinc-500">
+            <span className="rounded-md bg-zinc-100 px-1.5 py-0.5">hybrid search</span>
+            <span className="rounded-md bg-zinc-100 px-1.5 py-0.5">8 chunks</span>
+            <span className="rounded-md bg-zinc-100 px-1.5 py-0.5">LM358 filter</span>
+          </div>
+          <p className="text-[15px] leading-7 text-zinc-800">
+            The typical input offset voltage of the LM358 at 25 °C is <strong className="font-semibold">3 mV</strong>
+            <span className="mx-1 rounded-md bg-indigo-50 px-1.5 py-0.5 font-mono text-[0.78em] text-indigo-700 ring-1 ring-indigo-200">
+              LM358 p.10
+            </span>
+          </p>
+          <div className="border-t border-zinc-100 pt-3">
+            <p className="mb-2 text-[11px] font-medium tracking-wide text-zinc-400 uppercase">Sources</p>
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs text-zinc-700">
+              <span className="font-medium">LM358</span>
+              <span className="text-zinc-400">page 10</span>
+              <ExternalIcon />
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
-        {/* Example questions */}
-        {!asked && (
-          <section className="mt-8">
-            <p className="mb-3 text-xs font-medium tracking-wide text-zinc-400 uppercase">Try an example</p>
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {EXAMPLES.map(({ part: tag, q }, i) => (
-                <button
-                  key={q}
-                  onClick={() => ask(q)}
-                  className={`${i === EXAMPLES.length - 1 ? "sm:col-span-2" : ""} group/ex flex items-start justify-between gap-3 rounded-xl border border-zinc-200 bg-white/80 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md`}
-                >
-                  <span>
-                    <span className="mb-1.5 inline-block rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] text-zinc-500">
-                      {tag}
-                    </span>
-                    <span className="block text-sm text-zinc-700">{q}</span>
-                  </span>
-                  <span className="mt-6 text-zinc-300 transition group-hover/ex:translate-x-0.5 group-hover/ex:text-indigo-500">
-                    <ArrowIcon />
-                  </span>
-                </button>
-              ))}
-            </div>
+function SectionHead({ eyebrow, title, body }: { eyebrow: string; title: string; body?: string }) {
+  return (
+    <div className="max-w-2xl">
+      <p className="text-sm font-medium text-indigo-600">{eyebrow}</p>
+      <h2 className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{title}</h2>
+      {body && <p className="mt-4 text-lg text-zinc-600 text-pretty">{body}</p>}
+    </div>
+  );
+}
 
-            <div className="mt-12 grid grid-cols-3 divide-x divide-zinc-200 rounded-2xl border border-zinc-200 bg-white/70 text-center">
-              {STATS.map((s) => (
-                <div key={s.label} className="px-2 py-5">
-                  <div className="text-2xl font-semibold tracking-tight">{s.value}</div>
-                  <div className="mt-1 text-xs text-zinc-500">{s.label}</div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+export default function Landing() {
+  return (
+    <>
+      <WakeServer />
+      <SiteNav />
 
-        {/* Answer */}
-        {asked && (
-          <section className="rise mt-8">
-            <div className="mb-4 flex items-start gap-3">
-              <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-zinc-100 text-xs font-medium text-zinc-500">
-                You
+      <main>
+        {/* Hero */}
+        <section className="relative overflow-hidden">
+          <div className="grid-bg pointer-events-none absolute inset-x-0 top-0 h-[640px]" />
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-14 pb-20 sm:pt-20 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white/80 px-3 py-1 text-xs text-zinc-600 shadow-sm">
+                <span className="size-1.5 rounded-full bg-emerald-500" />
+                RAG over 8 real datasheets, 1,099 pages
               </span>
-              <p className="pt-0.5 font-medium text-zinc-900">{asked}</p>
+              <h1 className="mt-6 text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
+                Ask your datasheets.{" "}
+                <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-sky-500 bg-clip-text text-transparent">
+                  Get the page.
+                </span>
+              </h1>
+              <p className="mt-5 max-w-xl text-lg text-zinc-600 text-pretty">
+                Ask about a pin, a current or a voltage limit on the ESP32, STM32, ATmega328P, LM358 and more. Every answer is
+                pulled from the manufacturer&apos;s PDF and links to the exact page it came from.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link
+                  href="/chat"
+                  className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-3 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-700"
+                >
+                  Ask a question
+                  <ArrowIcon />
+                </Link>
+                <a
+                  href={GITHUB_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-5 py-3 text-sm font-medium text-zinc-800 transition hover:border-zinc-300 hover:bg-zinc-50"
+                >
+                  <GitHubIcon />
+                  View the code
+                </a>
+              </div>
+              <p className="mt-6 text-sm text-zinc-500">
+                Measured on 60 questions written and frozen before any experiment.
+              </p>
             </div>
+            <SampleAnswer />
+          </div>
+        </section>
 
-            <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-[0_8px_30px_rgb(0,0,0,0.05)]">
-              {waking && (
-                <div className="mb-4 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                  <span className="size-2 animate-ping rounded-full bg-amber-500" />
-                  Waking up the server. The free host sleeps when idle, so the first answer can take up to a minute.
-                </div>
-              )}
+        {/* Stats */}
+        <section className="border-y border-zinc-200 bg-zinc-50/60">
+          <div className="mx-auto grid max-w-6xl grid-cols-2 lg:grid-cols-4">
+            {STATS.map((s, i) => (
+              <div
+                key={s.label}
+                className={`px-5 py-8 ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""} border-zinc-200`}
+              >
+                <div className="text-3xl font-semibold tracking-tight sm:text-4xl">{s.value}</div>
+                <div className="mt-1 text-sm font-medium text-zinc-800">{s.label}</div>
+                <div className="mt-0.5 text-xs text-zinc-500">{s.note}</div>
+              </div>
+            ))}
+          </div>
+        </section>
 
-              {tools.map((t, i) => {
-                const { call, out } = formatTool(t);
-                return (
-                  <div key={i} className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-zinc-950 px-4 py-2.5 font-mono text-[13px] text-zinc-300">
-                    <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] text-emerald-400">calculator</span>
-                    <span>{call}</span>
-                    <span className="text-zinc-500">=</span>
-                    <span className="text-white">{out}</span>
-                  </div>
-                );
-              })}
-
-              {!answer && loading && (
-                <div className="space-y-2.5">
-                  <p className="flex items-center gap-2 text-sm text-zinc-500">
-                    <span className="size-1.5 animate-pulse rounded-full bg-indigo-500" />
-                    {status}...
-                  </p>
-                  <div className="h-3 w-11/12 animate-pulse rounded bg-zinc-100" />
-                  <div className="h-3 w-3/4 animate-pulse rounded bg-zinc-100" />
-                </div>
-              )}
-
-              {answer && <AnswerText text={answer} citations={done?.citations ?? []} streaming={loading} />}
-              {error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-
-              {done && done.citations.length > 0 && (
-                <div className="mt-6 border-t border-zinc-100 pt-4">
-                  <p className="mb-2 text-xs font-medium tracking-wide text-zinc-400 uppercase">Sources</p>
-                  <div className="flex flex-wrap gap-2">
-                    {done.citations.map((c) => (
-                      <a
-                        key={`${c.part}-${c.page}`}
-                        href={c.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-sm text-zinc-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
-                      >
-                        <span className="font-medium">{partName(c.part)}</span>
-                        <span className="text-zinc-400">page {c.page}</span>
-                        <ExternalIcon />
-                      </a>
-                    ))}
-                  </div>
-                  {android && (
-                    <p className="mt-2 text-xs text-zinc-400">
-                      On Android the PDF opens at page 1. Scroll to the page number shown on the chip.
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {done && (
-                <div className="mt-5 flex items-center justify-between text-xs text-zinc-400">
-                  <span className="font-mono">
-                    {done.model} · {(done.latency_ms / 1000).toFixed(1)} s{done.cached ? " · cached" : ""}
+        {/* How it works */}
+        <section id="how" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20 sm:py-24">
+          <SectionHead
+            eyebrow="How it works"
+            title="From a 653-page PDF to one cited sentence"
+            body="The datasheets are parsed and indexed once, offline. At question time, two kinds of search find the right chunks and the model answers only from them."
+          />
+          <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map(({ icon: Icon, title, body }, i) => (
+              <li key={title} className="relative rounded-2xl border border-zinc-200 bg-white p-6">
+                <div className="flex items-center justify-between">
+                  <span className="grid size-10 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
+                    <Icon />
                   </span>
-                  <button onClick={reset} className="font-medium text-zinc-600 hover:text-zinc-900">
-                    New question
-                  </button>
+                  <span className="font-mono text-xs text-zinc-400">0{i + 1}</span>
                 </div>
-              )}
+                <h3 className="mt-5 font-semibold">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-zinc-600">{body}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-4 flex flex-col gap-4 rounded-2xl bg-zinc-950 p-6 text-zinc-300 sm:flex-row sm:items-center">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-400">
+              <CalcIcon />
+            </span>
+            <p className="text-sm leading-6">
+              <span className="font-medium text-white">Calculator tools.</span> When a question needs arithmetic, like a
+              voltage divider or a unit conversion, the model calls a small Python tool instead of guessing the number.
+            </p>
+            <code className="shrink-0 rounded-lg bg-white/5 px-3 py-1.5 font-mono text-xs text-zinc-400">
+              voltage_divider(vin=3.3, r1=10000, r2=4700) = <span className="text-white">1.055</span>
+            </code>
+          </div>
+        </section>
+
+        {/* Results */}
+        <section id="results" className="scroll-mt-20 border-t border-zinc-200 bg-zinc-50/60">
+          <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 sm:py-24 lg:grid-cols-[1fr_1.1fr] lg:items-center">
+            <SectionHead
+              eyebrow="Results"
+              title="Every change was measured on the same 60 questions"
+              body="Adding keyword search to vector search gave the biggest cheap gain, because questions name exact part numbers and parameters that embeddings blur. A cross-encoder reranker goes further, but needs about 1 GB of RAM, so the live app runs hybrid search."
+            />
+            <div className="rounded-2xl border border-zinc-200 bg-white p-6">
+              <div className="mb-5 flex items-baseline justify-between">
+                <p className="font-medium">Recall@5 by configuration</p>
+                <p className="text-xs text-zinc-500">right page in the top 5 chunks</p>
+              </div>
+              <ul className="space-y-3.5">
+                {RECALL.map((r) => (
+                  <li key={r.name}>
+                    <div className="mb-1.5 flex items-center justify-between text-sm">
+                      <span className="flex items-center gap-2 text-zinc-700">
+                        {r.name}
+                        {r.tag && (
+                          <span
+                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium uppercase ${r.tag === "live" ? "bg-emerald-50 text-emerald-700" : "bg-indigo-50 text-indigo-700"}`}
+                          >
+                            {r.tag}
+                          </span>
+                        )}
+                      </span>
+                      <span className="font-mono text-zinc-900">{r.value}%</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-zinc-100">
+                      <div
+                        className={`h-2 rounded-full ${r.tag ? "bg-gradient-to-r from-indigo-500 to-violet-500" : "bg-zinc-300"}`}
+                        style={{ width: `${r.value}%` }}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-5 text-xs text-zinc-500">
+                Reranker also doubled recall@1, 31% to 62%. Full table in the README.
+              </p>
             </div>
-          </section>
-        )}
+          </div>
+        </section>
+
+        {/* Datasheets */}
+        <section className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
+          <SectionHead
+            eyebrow="Coverage"
+            title="8 datasheets, 3,094 searchable chunks"
+            body="Microcontrollers, analog parts and a sensor, picked so the questions range from one-line lookups to dense electrical tables."
+          />
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {PARTS.map((p) => (
+              <div key={p.id} className="rounded-xl border border-zinc-200 bg-white p-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-mono text-sm font-semibold">{p.name}</span>
+                  <span className="text-xs text-zinc-400">{p.pages} pp</span>
+                </div>
+                <div className="mt-1 text-sm text-zinc-600">{p.kind}</div>
+                <div className="mt-0.5 text-xs text-zinc-400">{p.maker}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Under the hood */}
+        <section className="border-t border-zinc-200 bg-zinc-50/60">
+          <div className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
+            <SectionHead
+              eyebrow="Under the hood"
+              title="Built on free tiers, end to end"
+              body="No paid model APIs. The whole system runs on free hosting, which is why the first question after a quiet spell takes a moment while the API wakes up."
+            />
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {STACK.map((s) => (
+                <div key={s.group} className="rounded-2xl border border-zinc-200 bg-white p-6">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold">{s.group}</h3>
+                    <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] text-zinc-500">{s.host}</span>
+                  </div>
+                  <ul className="mt-4 space-y-2 text-sm text-zinc-600">
+                    {s.items.map((it) => (
+                      <li key={it} className="flex gap-2">
+                        <span className="mt-2 size-1 shrink-0 rounded-full bg-indigo-400" />
+                        {it}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Try it */}
+        <section className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
+          <div className="relative overflow-hidden rounded-3xl bg-zinc-950 px-6 py-12 sm:px-12">
+            <div className="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full bg-indigo-500/30 blur-3xl" />
+            <div className="relative grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-center">
+              <div>
+                <h2 className="text-3xl font-semibold tracking-tight text-white text-balance">Try it on a real question</h2>
+                <p className="mt-3 text-zinc-400">Pick one to start, or open the app and ask your own.</p>
+                <Link
+                  href="/chat"
+                  className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-medium text-zinc-900 transition hover:bg-zinc-200"
+                >
+                  Open DatasheetGPT
+                  <ArrowIcon />
+                </Link>
+              </div>
+              <div className="grid gap-2">
+                {EXAMPLES.slice(0, 4).map((e) => (
+                  <Link
+                    key={e.q}
+                    href={`/chat?q=${encodeURIComponent(e.q)}`}
+                    className="group flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-zinc-200 transition hover:border-white/20 hover:bg-white/10"
+                  >
+                    <span>
+                      <span className="mr-2 font-mono text-xs text-indigo-300">{e.tag}</span>
+                      {e.q}
+                    </span>
+                    <ArrowIcon className="size-4 shrink-0 text-zinc-500 transition group-hover:translate-x-0.5 group-hover:text-white" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
-      <footer className="relative mx-auto max-w-5xl px-5 pb-8 text-center text-xs text-zinc-400">
-        Answers come only from the datasheets: hybrid search over pgvector + full text, then Gemini (Groq as fallback).
-        Check the cited page before you build.
-      </footer>
-    </div>
+      <SiteFooter />
+    </>
   );
 }

@@ -2,15 +2,27 @@
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:7860";
 
+// The 8 datasheets (page counts and makers from data/sources.csv).
 export const PARTS = [
-  { id: "esp32", name: "ESP32" },
-  { id: "stm32f103", name: "STM32F103" },
-  { id: "atmega328p", name: "ATmega328P" },
-  { id: "lm358", name: "LM358" },
-  { id: "ne555", name: "NE555" },
-  { id: "lm317", name: "LM317" },
-  { id: "mcp3008", name: "MCP3008" },
-  { id: "bme280", name: "BME280" },
+  { id: "esp32", name: "ESP32", maker: "Espressif", kind: "Wi-Fi + Bluetooth SoC", pages: 78 },
+  { id: "stm32f103", name: "STM32F103", maker: "STMicroelectronics", kind: "Arm Cortex-M3 MCU", pages: 114 },
+  { id: "atmega328p", name: "ATmega328P", maker: "Microchip", kind: "8-bit AVR MCU", pages: 653 },
+  { id: "lm358", name: "LM358", maker: "Texas Instruments", kind: "Dual op amp", pages: 68 },
+  { id: "ne555", name: "NE555", maker: "Texas Instruments", kind: "Timer", pages: 39 },
+  { id: "lm317", name: "LM317", maker: "Texas Instruments", kind: "Adjustable regulator", pages: 45 },
+  { id: "mcp3008", name: "MCP3008", maker: "Microchip", kind: "10-bit SPI ADC", pages: 42 },
+  { id: "bme280", name: "BME280", maker: "Bosch Sensortec", kind: "Humidity + pressure sensor", pages: 60 },
+];
+
+export const GITHUB_URL = "https://github.com/project-devo/datasheetgpt";
+
+// Example questions, shared by the landing page and the empty chat.
+export const EXAMPLES = [
+  { tag: "LM358", q: "What is the typical input offset voltage of the LM358 at 25 °C?" },
+  { tag: "ESP32", q: "How much current does the ESP32 draw in deep-sleep mode?" },
+  { tag: "ATmega328P", q: "How much internal SRAM does the ATmega328P have?" },
+  { tag: "MCP3008", q: "How many single-ended inputs does the MCP3008 offer?" },
+  { tag: "Calculator", q: "What output voltage does a 10k/4.7k divider give from the ESP32's 3.3 V?" },
 ];
 
 export type Citation = { part: string; page: number; url?: string };

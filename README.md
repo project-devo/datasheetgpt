@@ -2,10 +2,12 @@
 
 Ask a question about an electronic component datasheet and get a short answer that cites the exact PDF page it came from. A retrieval-augmented generation (RAG) system over 8 real datasheets, measured on a 60-question evaluation set I built and froze before any experiment.
 
-**Live demo:** https://datasheetgpt.vercel.app
+**Live demo:** https://datasheetgpt.vercel.app (landing page; the chat is at `/chat`)
 **API:** https://datasheetgpt-api.onrender.com (`/docs` for the Swagger page, `/health` for a status check)
 
 > **Cold start:** the API runs on Render's free tier and sleeps after 15 minutes idle. The first question after that can take about a minute while it wakes up. The page shows a "waking up" notice and retries by itself; later questions answer in a few seconds.
+
+![DatasheetGPT landing page](docs/landing.png)
 
 ![An answer with page citations](docs/answer.png)
 
@@ -175,7 +177,7 @@ eval/       question set, retrieval metrics, LLM judge, run logger
 results/    per-question results, runs.csv, results.md, recall_at_5.png
 scripts/    download and check PDFs, plot results, debugging helpers
 tests/      pytest tests for the calculator tools
-web/        Next.js chat page
+web/        Next.js landing page (/) and chat (/chat)
 notes.md    experiment notes and failure analysis
 app.py      server entry point (API + a small Gradio page at /)
 ```
