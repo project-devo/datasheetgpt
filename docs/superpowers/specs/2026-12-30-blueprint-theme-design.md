@@ -41,7 +41,7 @@ All colours live in `web/src/app/globals.css` with `@custom-variant dark (&:wher
 | `--line` | `#e2e8f0` | `#1e293b` | Borders and dividers |
 | `--fg` | `#0f172a` | `#e2e8f0` | Primary text |
 | `--muted` | `#475569` | `#94a3b8` | Secondary text |
-| `--subtle` | `#64748b` | `#64748b` | Labels, metadata, placeholders |
+| `--subtle` | `#5b697d` | `#7c8ea6` | Labels, metadata, placeholders |
 | `--accent` | `#0e7490` | `#22d3ee` | Brand/CTA accent, stats, icons |
 | `--accent-hover` | `#155e75` | `#67e8f9` | Accent hover state |
 | `--accent-soft` | `#ecfeff` | `rgb(34 211 238 / 0.12)` | Citation chip and icon tile bg |
