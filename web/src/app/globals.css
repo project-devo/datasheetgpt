@@ -1,20 +1,87 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-accent-line: var(--accent-line);
+  --color-on-accent: var(--on-accent);
+  --color-bubble: var(--bubble);
+  --color-on-bubble: var(--on-bubble);
+  --color-code: var(--code);
+  --color-code-line: var(--code-line);
+  --color-focus: var(--focus);
+}
+
+:root {
+  color-scheme: light;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --line: #e2e8f0;
+  --fg: #0f172a;
+  --muted: #475569;
+  --subtle: #64748b;
+  --accent: #0e7490;
+  --accent-hover: #155e75;
+  --accent-soft: #ecfeff;
+  --accent-text: #155e75;
+  --accent-line: #a5f3fc;
+  --on-accent: #ffffff;
+  --bubble: #0f172a;
+  --on-bubble: #f8fafc;
+  --code: #0b1220;
+  --code-line: #1e293b;
+  --focus: rgb(14 116 144 / 0.18);
+  --grid: rgb(14 116 144 / 0.075);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1220;
+  --surface: #111a2e;
+  --surface-2: #162238;
+  --line: #1e293b;
+  --fg: #e2e8f0;
+  --muted: #94a3b8;
+  --subtle: #64748b;
+  --accent: #22d3ee;
+  --accent-hover: #67e8f9;
+  --accent-soft: rgb(34 211 238 / 0.12);
+  --accent-text: #67e8f9;
+  --accent-line: rgb(34 211 238 / 0.30);
+  --on-accent: #082f49;
+  --bubble: #e2e8f0;
+  --on-bubble: #0b1220;
+  --code: #060b14;
+  --code-line: #1e293b;
+  --focus: rgb(34 211 238 / 0.24);
+  --grid: rgb(34 211 238 / 0.06);
 }
 
 body {
-  @apply bg-white font-sans text-zinc-900 antialiased;
+  @apply bg-bg font-sans text-fg antialiased;
 }
 
 /* Faint engineering-paper grid behind the hero, fading out downwards */
 .grid-bg {
   background-image:
-    linear-gradient(to right, rgb(24 24 27 / 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(24 24 27 / 0.05) 1px, transparent 1px);
-  background-size: 40px 40px;
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
   mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 40%, transparent 100%);
 }
 

@@ -4,7 +4,7 @@ type P = { className?: string };
 
 export function Logo({ className = "size-7" }: P) {
   return (
-    <span className={`${className} grid place-items-center rounded-lg bg-zinc-900 font-mono text-[11px] font-semibold text-white`}>
+    <span className={`${className} grid place-items-center rounded-lg bg-accent font-mono text-[11px] font-semibold text-on-accent`}>
       DS
     </span>
   );
@@ -102,6 +102,23 @@ export function PlusIcon({ className = "size-4" }: P) {
   return (
     <svg viewBox="0 0 20 20" className={className} {...stroke} strokeWidth={1.8} aria-hidden>
       <path d="M10 4v12M4 10h12" />
+    </svg>
+  );
+}
+
+export function MoonIcon({ className = "size-4" }: P) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...stroke} aria-hidden>
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+    </svg>
+  );
+}
+
+export function SunIcon({ className = "size-4" }: P) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...stroke} aria-hidden>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
     </svg>
   );
 }
