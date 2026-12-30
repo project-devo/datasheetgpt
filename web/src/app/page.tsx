@@ -65,34 +65,34 @@ const STACK = [
 function SampleAnswer() {
   return (
     <div className="relative">
-      <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-indigo-200/60 via-sky-100/50 to-violet-200/60 blur-2xl" />
-      <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[0_20px_60px_-15px_rgb(0,0,0,0.15)]">
-        <div className="flex items-center gap-1.5 border-b border-zinc-100 px-4 py-3">
-          <span className="size-2.5 rounded-full bg-zinc-200" />
-          <span className="size-2.5 rounded-full bg-zinc-200" />
-          <span className="size-2.5 rounded-full bg-zinc-200" />
-          <span className="ml-3 font-mono text-[11px] text-zinc-400">datasheetgpt.vercel.app/chat</span>
+      <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-accent/15 blur-2xl" />
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_20px_60px_-15px_rgb(0,0,0,0.15)]">
+        <div className="flex items-center gap-1.5 border-b border-line px-4 py-3">
+          <span className="size-2.5 rounded-full bg-line" />
+          <span className="size-2.5 rounded-full bg-line" />
+          <span className="size-2.5 rounded-full bg-line" />
+          <span className="ml-3 font-mono text-[11px] text-subtle">datasheetgpt.vercel.app/chat</span>
         </div>
         <div className="space-y-4 p-5">
-          <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-zinc-900 px-4 py-2.5 text-sm text-white">
+          <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-bubble px-4 py-2.5 text-sm text-on-bubble">
             What is the typical input offset voltage of the LM358 at 25 °C?
           </div>
-          <div className="flex flex-wrap gap-1.5 font-mono text-[11px] text-zinc-500">
-            <span className="rounded-md bg-zinc-100 px-1.5 py-0.5">hybrid search</span>
-            <span className="rounded-md bg-zinc-100 px-1.5 py-0.5">8 chunks</span>
-            <span className="rounded-md bg-zinc-100 px-1.5 py-0.5">LM358 filter</span>
+          <div className="flex flex-wrap gap-1.5 font-mono text-[11px] text-subtle">
+            <span className="rounded-md bg-surface-2 px-1.5 py-0.5">hybrid search</span>
+            <span className="rounded-md bg-surface-2 px-1.5 py-0.5">8 chunks</span>
+            <span className="rounded-md bg-surface-2 px-1.5 py-0.5">LM358 filter</span>
           </div>
-          <p className="text-[15px] leading-7 text-zinc-800">
+          <p className="text-[15px] leading-7 text-fg">
             The typical input offset voltage of the LM358 at 25 °C is <strong className="font-semibold">3 mV</strong>
-            <span className="mx-1 rounded-md bg-indigo-50 px-1.5 py-0.5 font-mono text-[0.78em] text-indigo-700 ring-1 ring-indigo-200">
+            <span className="mx-1 rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-[0.78em] text-accent-text ring-1 ring-accent-line">
               LM358 p.10
             </span>
           </p>
-          <div className="border-t border-zinc-100 pt-3">
-            <p className="mb-2 text-[11px] font-medium tracking-wide text-zinc-400 uppercase">Sources</p>
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs text-zinc-700">
+          <div className="border-t border-line pt-3">
+            <p className="mb-2 text-[11px] font-medium tracking-wide text-subtle uppercase">Sources</p>
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2.5 py-1 text-xs text-muted">
               <span className="font-medium">LM358</span>
-              <span className="text-zinc-400">page 10</span>
+              <span className="text-subtle">page 10</span>
               <ExternalIcon />
             </span>
           </div>
@@ -105,9 +105,9 @@ function SampleAnswer() {
 function SectionHead({ eyebrow, title, body }: { eyebrow: string; title: string; body?: string }) {
   return (
     <div className="max-w-2xl">
-      <p className="text-sm font-medium text-indigo-600">{eyebrow}</p>
+      <p className="text-sm font-medium text-accent">{eyebrow}</p>
       <h2 className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{title}</h2>
-      {body && <p className="mt-4 text-lg text-zinc-600 text-pretty">{body}</p>}
+      {body && <p className="mt-4 text-lg text-muted text-pretty">{body}</p>}
     </div>
   );
 }
@@ -124,24 +124,22 @@ export default function Landing() {
           <div className="grid-bg pointer-events-none absolute inset-x-0 top-0 h-[640px]" />
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-14 pb-20 sm:pt-20 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white/80 px-3 py-1 text-xs text-zinc-600 shadow-sm">
+              <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 px-3 py-1 text-xs text-muted shadow-sm">
                 <span className="size-1.5 rounded-full bg-emerald-500" />
                 RAG over 8 real datasheets, 1,099 pages
               </span>
               <h1 className="mt-6 text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
                 Ask your datasheets.{" "}
-                <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-sky-500 bg-clip-text text-transparent">
-                  Get the page.
-                </span>
+                <span className="text-accent">Get the page.</span>
               </h1>
-              <p className="mt-5 max-w-xl text-lg text-zinc-600 text-pretty">
+              <p className="mt-5 max-w-xl text-lg text-muted text-pretty">
                 Ask about a pin, a current or a voltage limit on the ESP32, STM32, ATmega328P, LM358 and more. Every answer is
                 pulled from the manufacturer&apos;s PDF and links to the exact page it came from.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link
                   href="/chat"
-                  className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-3 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-700"
+                  className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-medium text-on-accent shadow-sm transition hover:bg-accent-hover"
                 >
                   Ask a question
                   <ArrowIcon />
@@ -150,13 +148,13 @@ export default function Landing() {
                   href={GITHUB_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-5 py-3 text-sm font-medium text-zinc-800 transition hover:border-zinc-300 hover:bg-zinc-50"
+                  className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface px-5 py-3 text-sm font-medium text-fg transition hover:bg-surface-2"
                 >
                   <GitHubIcon />
                   View the code
                 </a>
               </div>
-              <p className="mt-6 text-sm text-zinc-500">
+              <p className="mt-6 text-sm text-subtle">
                 Measured on 60 questions written and frozen before any experiment.
               </p>
             </div>
@@ -165,16 +163,16 @@ export default function Landing() {
         </section>
 
         {/* Stats */}
-        <section className="border-y border-zinc-200 bg-zinc-50/60">
+        <section className="border-y border-line bg-surface">
           <div className="mx-auto grid max-w-6xl grid-cols-2 lg:grid-cols-4">
             {STATS.map((s, i) => (
               <div
                 key={s.label}
-                className={`px-5 py-8 ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""} border-zinc-200`}
+                className={`px-5 py-8 ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""} border-line`}
               >
-                <div className="text-3xl font-semibold tracking-tight sm:text-4xl">{s.value}</div>
-                <div className="mt-1 text-sm font-medium text-zinc-800">{s.label}</div>
-                <div className="mt-0.5 text-xs text-zinc-500">{s.note}</div>
+                <div className="font-mono text-3xl font-semibold tracking-tight text-accent sm:text-4xl">{s.value}</div>
+                <div className="mt-1 text-sm font-medium text-fg">{s.label}</div>
+                <div className="mt-0.5 text-xs text-subtle">{s.note}</div>
               </div>
             ))}
           </div>
@@ -189,19 +187,19 @@ export default function Landing() {
           />
           <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map(({ icon: Icon, title, body }, i) => (
-              <li key={title} className="relative rounded-2xl border border-zinc-200 bg-white p-6">
+              <li key={title} className="relative rounded-2xl border border-line bg-surface p-6">
                 <div className="flex items-center justify-between">
-                  <span className="grid size-10 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
+                  <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent">
                     <Icon />
                   </span>
-                  <span className="font-mono text-xs text-zinc-400">0{i + 1}</span>
+                  <span className="font-mono text-xs text-subtle">0{i + 1}</span>
                 </div>
                 <h3 className="mt-5 font-semibold">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-zinc-600">{body}</p>
+                <p className="mt-2 text-sm leading-6 text-muted">{body}</p>
               </li>
             ))}
           </ol>
-          <div className="mt-4 flex flex-col gap-4 rounded-2xl bg-zinc-950 p-6 text-zinc-300 sm:flex-row sm:items-center">
+          <div className="mt-4 flex flex-col gap-4 rounded-2xl border border-code-line bg-code p-6 text-slate-300 sm:flex-row sm:items-center">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-emerald-400">
               <CalcIcon />
             </span>
@@ -209,51 +207,51 @@ export default function Landing() {
               <span className="font-medium text-white">Calculator tools.</span> When a question needs arithmetic, like a
               voltage divider or a unit conversion, the model calls a small Python tool instead of guessing the number.
             </p>
-            <code className="shrink-0 rounded-lg bg-white/5 px-3 py-1.5 font-mono text-xs text-zinc-400">
+            <code className="shrink-0 rounded-lg bg-white/5 px-3 py-1.5 font-mono text-xs text-slate-400">
               voltage_divider(vin=3.3, r1=10000, r2=4700) = <span className="text-white">1.055</span>
             </code>
           </div>
         </section>
 
         {/* Results */}
-        <section id="results" className="scroll-mt-20 border-t border-zinc-200 bg-zinc-50/60">
+        <section id="results" className="scroll-mt-20 border-t border-line bg-surface">
           <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 sm:py-24 lg:grid-cols-[1fr_1.1fr] lg:items-center">
             <SectionHead
               eyebrow="Results"
               title="Every change was measured on the same 60 questions"
               body="Adding keyword search to vector search gave the biggest cheap gain, because questions name exact part numbers and parameters that embeddings blur. A cross-encoder reranker goes further, but needs about 1 GB of RAM, so the live app runs hybrid search."
             />
-            <div className="rounded-2xl border border-zinc-200 bg-white p-6">
+            <div className="rounded-2xl border border-line bg-surface p-6">
               <div className="mb-5 flex items-baseline justify-between">
                 <p className="font-medium">Recall@5 by configuration</p>
-                <p className="text-xs text-zinc-500">right page in the top 5 chunks</p>
+                <p className="text-xs text-subtle">right page in the top 5 chunks</p>
               </div>
               <ul className="space-y-3.5">
                 {RECALL.map((r) => (
                   <li key={r.name}>
                     <div className="mb-1.5 flex items-center justify-between text-sm">
-                      <span className="flex items-center gap-2 text-zinc-700">
+                      <span className="flex items-center gap-2 text-muted">
                         {r.name}
                         {r.tag && (
                           <span
-                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium uppercase ${r.tag === "live" ? "bg-emerald-50 text-emerald-700" : "bg-indigo-50 text-indigo-700"}`}
+                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium uppercase ${r.tag === "live" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300" : "bg-accent-soft text-accent-text"}`}
                           >
                             {r.tag}
                           </span>
                         )}
                       </span>
-                      <span className="font-mono text-zinc-900">{r.value}%</span>
+                      <span className="font-mono text-fg">{r.value}%</span>
                     </div>
-                    <div className="h-2 rounded-full bg-zinc-100">
+                    <div className="h-2 rounded-full bg-surface-2">
                       <div
-                        className={`h-2 rounded-full ${r.tag ? "bg-gradient-to-r from-indigo-500 to-violet-500" : "bg-zinc-300"}`}
+                        className={`h-2 rounded-full ${r.tag ? "bg-accent" : "bg-subtle/40"}`}
                         style={{ width: `${r.value}%` }}
                       />
                     </div>
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 text-xs text-zinc-500">
+              <p className="mt-5 text-xs text-subtle">
                 Reranker also doubled recall@1, 31% to 62%. Full table in the README.
               </p>
             </div>
@@ -269,20 +267,20 @@ export default function Landing() {
           />
           <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {PARTS.map((p) => (
-              <div key={p.id} className="rounded-xl border border-zinc-200 bg-white p-4">
+              <div key={p.id} className="rounded-xl border border-line bg-surface p-4">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="font-mono text-sm font-semibold">{p.name}</span>
-                  <span className="text-xs text-zinc-400">{p.pages} pp</span>
+                  <span className="text-xs text-subtle">{p.pages} pp</span>
                 </div>
-                <div className="mt-1 text-sm text-zinc-600">{p.kind}</div>
-                <div className="mt-0.5 text-xs text-zinc-400">{p.maker}</div>
+                <div className="mt-1 text-sm text-muted">{p.kind}</div>
+                <div className="mt-0.5 text-xs text-subtle">{p.maker}</div>
               </div>
             ))}
           </div>
         </section>
 
         {/* Under the hood */}
-        <section className="border-t border-zinc-200 bg-zinc-50/60">
+        <section className="border-t border-line bg-surface">
           <div className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
             <SectionHead
               eyebrow="Under the hood"
@@ -291,15 +289,15 @@ export default function Landing() {
             />
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {STACK.map((s) => (
-                <div key={s.group} className="rounded-2xl border border-zinc-200 bg-white p-6">
+                <div key={s.group} className="rounded-2xl border border-line bg-surface p-6">
                   <div className="flex items-center justify-between">
                     <h3 className="font-semibold">{s.group}</h3>
-                    <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] text-zinc-500">{s.host}</span>
+                    <span className="rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-subtle">{s.host}</span>
                   </div>
-                  <ul className="mt-4 space-y-2 text-sm text-zinc-600">
+                  <ul className="mt-4 space-y-2 text-sm text-muted">
                     {s.items.map((it) => (
                       <li key={it} className="flex gap-2">
-                        <span className="mt-2 size-1 shrink-0 rounded-full bg-indigo-400" />
+                        <span className="mt-2 size-1 shrink-0 rounded-full bg-accent" />
                         {it}
                       </li>
                     ))}
@@ -312,15 +310,15 @@ export default function Landing() {
 
         {/* Try it */}
         <section className="mx-auto max-w-6xl px-5 py-20 sm:py-24">
-          <div className="relative overflow-hidden rounded-3xl bg-zinc-950 px-6 py-12 sm:px-12">
-            <div className="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full bg-indigo-500/30 blur-3xl" />
+          <div className="relative overflow-hidden rounded-3xl border border-code-line bg-code px-6 py-12 sm:px-12">
+            <div className="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full bg-cyan-400/20 blur-3xl" />
             <div className="relative grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-center">
               <div>
                 <h2 className="text-3xl font-semibold tracking-tight text-white text-balance">Try it on a real question</h2>
-                <p className="mt-3 text-zinc-400">Pick one to start, or open the app and ask your own.</p>
+                <p className="mt-3 text-slate-400">Pick one to start, or open the app and ask your own.</p>
                 <Link
                   href="/chat"
-                  className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-medium text-zinc-900 transition hover:bg-zinc-200"
+                  className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-medium text-slate-900 transition hover:bg-slate-200"
                 >
                   Open DatasheetGPT
                   <ArrowIcon />
@@ -331,13 +329,13 @@ export default function Landing() {
                   <Link
                     key={e.q}
                     href={`/chat?q=${encodeURIComponent(e.q)}`}
-                    className="group flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-zinc-200 transition hover:border-white/20 hover:bg-white/10"
+                    className="group flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-200 transition hover:border-white/20 hover:bg-white/10"
                   >
                     <span>
-                      <span className="mr-2 font-mono text-xs text-indigo-300">{e.tag}</span>
+                      <span className="mr-2 font-mono text-xs text-cyan-300">{e.tag}</span>
                       {e.q}
                     </span>
-                    <ArrowIcon className="size-4 shrink-0 text-zinc-500 transition group-hover:translate-x-0.5 group-hover:text-white" />
+                    <ArrowIcon className="size-4 shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-white" />
                   </Link>
                 ))}
               </div>
