@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowIcon, ExternalIcon, GitHubIcon, Logo, PlusIcon, SendIcon } from "@/components/icons";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { askStream, Citation, EXAMPLES, GITHUB_URL, PARTS, StreamEvent, ToolRun, wakeServer } from "@/lib/api";
 
 // Matches labels the model writes, like [LM358 p.4]
@@ -52,12 +53,12 @@ function AnswerText({ text, citations, streaming }: { text: string; citations: C
           href={cite.url}
           target="_blank"
           rel="noreferrer"
-          className={`${badge} bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-100`}
+          className={`${badge} bg-accent-soft text-accent-text ring-1 ring-accent-line hover:bg-accent-soft/70`}
         >
           {partName(cite.part)} p.{cite.page}
         </a>
       ) : (
-        <span key={at} className={`${badge} bg-zinc-100 text-zinc-500`}>
+        <span key={at} className={`${badge} bg-surface-2 text-subtle`}>
           {m[1]} p.{m[2]}
         </span>
       ),
@@ -66,7 +67,7 @@ function AnswerText({ text, citations, streaming }: { text: string; citations: C
   }
   out.push(text.slice(last));
   return (
-    <p className={`text-[16px] leading-7 text-zinc-800 whitespace-pre-wrap sm:text-[17px] sm:leading-8 ${streaming ? "caret" : ""}`}>
+    <p className={`text-[16px] leading-7 text-fg whitespace-pre-wrap sm:text-[17px] sm:leading-8 ${streaming ? "caret" : ""}`}>
       {out}
     </p>
   );
@@ -78,18 +79,18 @@ function TurnView({ turn, android, scrollRef }: { turn: Turn; android: boolean; 
     <div ref={scrollRef} className="rise scroll-mt-20 space-y-4">
       {/* Question */}
       <div className="flex flex-col items-end gap-1.5">
-        <div className="max-w-[85%] rounded-2xl rounded-br-md bg-zinc-900 px-4 py-2.5 text-[15px] text-white whitespace-pre-wrap">
+        <div className="max-w-[85%] rounded-2xl rounded-br-md bg-bubble px-4 py-2.5 text-[15px] text-on-bubble whitespace-pre-wrap">
           {turn.question}
         </div>
-        {turn.part && <span className="font-mono text-[11px] text-zinc-400">only {partName(turn.part)}</span>}
+        {turn.part && <span className="font-mono text-[11px] text-subtle">only {partName(turn.part)}</span>}
       </div>
 
       {/* Answer */}
       <div className="flex gap-3">
         <Logo className="mt-1 size-7 shrink-0" />
-        <div className="min-w-0 flex-1 rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_4px_20px_rgb(0,0,0,0.04)]">
+        <div className="min-w-0 flex-1 rounded-2xl border border-line bg-surface p-5 shadow-[0_4px_20px_rgb(0,0,0,0.04)]">
           {turn.waking && (
-            <div className="mb-4 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <div className="mb-4 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200">
               <span className="size-2 shrink-0 animate-ping rounded-full bg-amber-500" />
               Waking up the server. The free host sleeps when idle, so the first answer can take up to a minute.
             </div>
@@ -100,11 +101,11 @@ function TurnView({ turn, android, scrollRef }: { turn: Turn; android: boolean; 
             return (
               <div
                 key={i}
-                className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-zinc-950 px-4 py-2.5 font-mono text-[13px] text-zinc-300"
+                className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-code-line bg-code px-4 py-2.5 font-mono text-[13px] text-slate-300"
               >
                 <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] text-emerald-400">calculator</span>
                 <span className="break-all">{call}</span>
-                <span className="text-zinc-500">=</span>
+                <span className="text-slate-500">=</span>
                 <span className="text-white">{out}</span>
               </div>
             );
@@ -112,21 +113,21 @@ function TurnView({ turn, android, scrollRef }: { turn: Turn; android: boolean; 
 
           {!turn.answer && turn.loading && (
             <div className="space-y-2.5">
-              <p className="flex items-center gap-2 text-sm text-zinc-500">
-                <span className="size-1.5 animate-pulse rounded-full bg-indigo-500" />
+              <p className="flex items-center gap-2 text-sm text-subtle">
+                <span className="size-1.5 animate-pulse rounded-full bg-accent" />
                 {turn.status || "Thinking"}...
               </p>
-              <div className="h-3 w-11/12 animate-pulse rounded bg-zinc-100" />
-              <div className="h-3 w-3/4 animate-pulse rounded bg-zinc-100" />
+              <div className="h-3 w-11/12 animate-pulse rounded bg-surface-2" />
+              <div className="h-3 w-3/4 animate-pulse rounded bg-surface-2" />
             </div>
           )}
 
           {turn.answer && <AnswerText text={turn.answer} citations={done?.citations ?? []} streaming={turn.loading} />}
-          {turn.error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{turn.error}</p>}
+          {turn.error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{turn.error}</p>}
 
           {done && done.citations.length > 0 && (
-            <div className="mt-5 border-t border-zinc-100 pt-4">
-              <p className="mb-2 text-[11px] font-medium tracking-wide text-zinc-400 uppercase">Sources</p>
+            <div className="mt-5 border-t border-line pt-4">
+              <p className="mb-2 text-[11px] font-medium tracking-wide text-subtle uppercase">Sources</p>
               <div className="flex flex-wrap gap-2">
                 {done.citations.map((c) => (
                   <a
@@ -134,16 +135,16 @@ function TurnView({ turn, android, scrollRef }: { turn: Turn; android: boolean; 
                     href={c.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-sm text-zinc-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-sm text-muted transition hover:border-accent-line hover:bg-accent-soft hover:text-accent-text"
                   >
                     <span className="font-medium">{partName(c.part)}</span>
-                    <span className="text-zinc-400">page {c.page}</span>
+                    <span className="text-subtle">page {c.page}</span>
                     <ExternalIcon />
                   </a>
                 ))}
               </div>
               {android && (
-                <p className="mt-2 text-xs text-zinc-400">
+                <p className="mt-2 text-xs text-subtle">
                   On Android the PDF opens at page 1. Scroll to the page number shown on the chip.
                 </p>
               )}
@@ -151,7 +152,7 @@ function TurnView({ turn, android, scrollRef }: { turn: Turn; android: boolean; 
           )}
 
           {done && (
-            <p className="mt-4 font-mono text-[11px] text-zinc-400">
+            <p className="mt-4 font-mono text-[11px] text-subtle">
               {done.model} · {(done.latency_ms / 1000).toFixed(1)} s{done.cached ? " · cached" : ""}
             </p>
           )}
@@ -247,8 +248,8 @@ export default function Chat() {
   const empty = turns.length === 0;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-zinc-50/50">
-      <header className="sticky top-0 z-30 border-b border-zinc-200/70 bg-white/80 backdrop-blur-md">
+    <div className="flex min-h-dvh flex-col bg-bg">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/80 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
           <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
             <Logo />
@@ -259,18 +260,19 @@ export default function Chat() {
               <button
                 onClick={newChat}
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 font-medium text-muted hover:bg-surface-2 disabled:opacity-50"
               >
                 <PlusIcon className="size-3.5" />
                 New chat
               </button>
             )}
+            <ThemeToggle />
             <a
               href={GITHUB_URL}
               target="_blank"
               rel="noreferrer"
               aria-label="GitHub"
-              className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+              className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg"
             >
               <GitHubIcon />
             </a>
@@ -283,7 +285,7 @@ export default function Chat() {
           <section className="flex flex-1 flex-col justify-center py-10">
             <div className="text-center">
               <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">What do you want to look up?</h1>
-              <p className="mx-auto mt-3 max-w-md text-zinc-500 text-balance">
+              <p className="mx-auto mt-3 max-w-md text-subtle text-balance">
                 Answers come from 8 manufacturer datasheets, with a link to the page for every value.
               </p>
             </div>
@@ -292,15 +294,15 @@ export default function Chat() {
                 <button
                   key={q}
                   onClick={() => ask(q)}
-                  className={`${i === EXAMPLES.length - 1 ? "sm:col-span-2" : ""} group flex items-start justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md`}
+                  className={`${i === EXAMPLES.length - 1 ? "sm:col-span-2" : ""} group flex items-start justify-between gap-3 rounded-xl border border-line bg-surface p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-accent-line hover:shadow-md`}
                 >
                   <span>
-                    <span className="mb-1.5 inline-block rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] text-zinc-500">
+                    <span className="mb-1.5 inline-block rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-subtle">
                       {tag}
                     </span>
-                    <span className="block text-sm text-zinc-700">{q}</span>
+                    <span className="block text-sm text-muted">{q}</span>
                   </span>
-                  <ArrowIcon className="mt-6 size-4 shrink-0 text-zinc-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-500" />
+                  <ArrowIcon className="mt-6 size-4 shrink-0 text-subtle transition group-hover:translate-x-0.5 group-hover:text-accent" />
                 </button>
               ))}
             </div>
@@ -317,14 +319,14 @@ export default function Chat() {
       </main>
 
       {/* Composer, pinned to the bottom */}
-      <div className="sticky bottom-0 z-20 bg-gradient-to-t from-zinc-50 via-zinc-50/95 to-transparent pt-6">
+      <div className="sticky bottom-0 z-20 bg-gradient-to-t from-bg via-bg/95 to-transparent pt-6">
         <div className="mx-auto max-w-3xl px-4 pb-4">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               ask(question);
             }}
-            className="rounded-2xl border border-zinc-200 bg-white p-2 shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition focus-within:border-indigo-300 focus-within:ring-4 focus-within:ring-indigo-100"
+            className="rounded-2xl border border-line bg-surface p-2 shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition focus-within:border-accent focus-within:ring-4 focus-within:ring-focus"
           >
             <textarea
               ref={inputRef}
@@ -339,14 +341,14 @@ export default function Chat() {
               rows={2}
               maxLength={500}
               placeholder="Ask about a pin, a current, a voltage limit..."
-              className="block w-full resize-none bg-transparent px-3 pt-2 text-[16px] outline-none placeholder:text-zinc-400"
+              className="block w-full resize-none bg-transparent px-3 pt-2 text-[16px] text-fg outline-none placeholder:text-subtle"
             />
             <div className="flex items-center justify-between gap-2 px-1 pt-1">
               <select
                 value={part}
                 onChange={(e) => setPart(e.target.value)}
                 aria-label="Search in"
-                className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-sm text-zinc-700 outline-none hover:bg-zinc-100"
+                className="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-sm text-fg outline-none hover:bg-surface"
               >
                 <option value="any">All 8 datasheets</option>
                 {PARTS.map((p) => (
@@ -359,13 +361,13 @@ export default function Chat() {
                 type="submit"
                 disabled={busy || question.trim().length < 3}
                 aria-label="Ask"
-                className="grid size-9 place-items-center rounded-xl bg-zinc-900 text-white transition hover:bg-zinc-700 disabled:bg-zinc-200 disabled:text-zinc-400"
+                className="grid size-9 place-items-center rounded-xl bg-accent text-on-accent transition hover:bg-accent-hover disabled:bg-surface-2 disabled:text-subtle"
               >
                 {busy ? <span className="size-3 animate-pulse rounded-sm bg-current" /> : <SendIcon />}
               </button>
             </div>
           </form>
-          <p className="mt-2 text-center text-[11px] text-zinc-400">
+          <p className="mt-2 text-center text-[11px] text-subtle">
             Answers come only from the datasheets. Check the cited page before you build.
           </p>
         </div>
